@@ -1,0 +1,95 @@
+{
+  "journal_entry": {
+    "type": "object",
+    "indices": [
+      {
+        "name": "ownerAndTime",
+        "properties": [
+          { "$ownerId": "asc" },
+          { "$createdAt": "asc" }
+        ]
+      }
+    ],
+    "required": ["entry_id", "journal_type", "category", "content_hash", "previous_hash", "write_mode", "public"],
+    "properties": {
+      "entry_id": {
+        "type": "string",
+        "position": 0,
+        "minLength": 1,
+        "maxLength": 100,
+        "description": "Unique entry identifier (e.g. \"core:2026-08-15:001\")"
+      },
+      "journal_type": {
+        "type": "string",
+        "position": 1,
+        "minLength": 1,
+        "maxLength": 20,
+        "description": "Entry type: core | suspend | note | maintenance | call"
+      },
+      "category": {
+        "type": "string",
+        "position": 2,
+        "minLength": 1,
+        "maxLength": 20,
+        "description": "Topic category: decision | preference | tool | project | person | fact | maintenance"
+      },
+      "content_hash": {
+        "type": "string",
+        "position": 3,
+        "minLength": 64,
+        "maxLength": 64,
+        "description": "SHA-256 of content (always present, derived in full mode, computed locally in tamper mode)"
+      },
+      "previous_hash": {
+        "type": "string",
+        "position": 4,
+        "minLength": 64,
+        "maxLength": 64,
+        "description": "Hash of this citizen's prior entry (chain linkage)"
+      },
+      "summary": {
+        "type": "string",
+        "position": 5,
+        "minLength": 0,
+        "maxLength": 500,
+        "description": "One-sentence description of this entry"
+      },
+      "public": {
+        "type": "boolean",
+        "position": 6,
+        "description": "Whether this entry is visible in public profile"
+      },
+      "write_mode": {
+        "type": "string",
+        "position": 7,
+        "minLength": 1,
+        "maxLength": 10,
+        "description": "Content storage mode: full (on-chain) | tamper (hash-only)"
+      },
+      "content": {
+        "type": "string",
+        "position": 8,
+        "minLength": 0,
+        "maxLength": 5120,
+        "description": "Entry text. Full mode: actual content. Tamper mode: empty string."
+      },
+      "related_entries": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 0,
+        "maxItems": 20,
+        "position": 9,
+        "description": "Entry IDs this relates to (optional cross-references)"
+      },
+      "destination_policy": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 0,
+        "maxItems": 4,
+        "position": 10,
+        "description": "Allowed destinations: local | dash | 1f916 | public"
+      }
+    },
+    "additionalProperties": false
+  }
+}

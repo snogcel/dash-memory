@@ -1,0 +1,9 @@
+{
+  "labels": [
+    {
+      "label": "daily",
+      "filePattern": "memory/YYYY-MM-DD.md",
+      "description": "Daily logs (checks today + yesterday)"
+    }
+  ]
+}

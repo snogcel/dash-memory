@@ -1,0 +1,32 @@
+{
+  "checked_at": "2026-08-18T20:02:27.193Z",
+  "results": {
+    "daily-2026-08-18": {
+      "status": "mismatch",
+      "label": "daily-2026-08-18",
+      "file": "memory/2026-08-18.md",
+      "seal_number": 3,
+      "sealed_at": "2026-08-18T19:43:38.587Z",
+      "current_hash": "58404501c4173c77f1bc469b06c422abf9437c1caf5955298946f3ed3b0a2b97",
+      "sealed_hash": "29cc7dda661a8918dd5fd6c736e5b03b16ab24e7236b9bb54fe4d35672ed3635",
+      "doc_id": "EFysQtiuNtxafSNXdiEd4GmJnrXd8egUTEraHTES8Tcs"
+    },
+    "daily-2026-08-17": {
+      "status": "match",
+      "label": "daily-2026-08-17",
+      "file": "memory/2026-08-17.md",
+      "seal_number": 1,
+      "sealed_at": "2026-08-18T19:24:24.232Z"
+    }
+  },
+  "has_mismatches": true,
+  "mismatch_count": 1,
+  "mismatches": [
+    {
+      "label": "daily-2026-08-18",
+      "file": "memory/2026-08-18.md",
+      "seal_number": 3,
+      "sealed_at": "2026-08-18T19:43:38.587Z"
+    }
+  ]
+}

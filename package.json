@@ -1,0 +1,39 @@
+{
+  "name": "dash-memory",
+  "version": "0.1.0",
+  "description": "CLI for Dash Memory — seal, sync, check, and verify memory files on Dash Platform",
+  "type": "module",
+  "bin": {
+    "dash-memory": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "skills",
+    ".claude-plugin",
+    "CLAUDE.md",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "dash",
+    "memory",
+    "blockchain",
+    "seal",
+    "integrity",
+    "verification",
+    "claude-skill"
+  ],
+  "author": "Jon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/snogcel/dash-memory"
+  },
+  "dependencies": {
+    "@dashevo/evo-sdk": "^3.1.0-dev.8",
+    "@dashevo/wasm-sdk": "^3.1.0-dev.8",
+    "commander": "^12.1.0"
+  }
+}

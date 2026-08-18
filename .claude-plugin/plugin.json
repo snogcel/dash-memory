@@ -1,0 +1,13 @@
+{
+  "name": "dash-memory",
+  "version": "0.1.0",
+  "description": "CLI for Dash Memory — seal, sync, check, and verify memory files on Dash Platform blockchain",
+  "author": {
+    "name": "Jon",
+    "url": "https://github.com/snogcel"
+  },
+  "repository": "https://github.com/snogcel/dash-memory",
+  "license": "MIT",
+  "keywords": ["dash", "memory", "blockchain", "seal", "integrity", "verification"],
+  "skills": "./skills/"
+}

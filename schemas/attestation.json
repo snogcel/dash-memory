@@ -1,0 +1,98 @@
+{
+  "attestation": {
+    "type": "object",
+    "indices": [
+      {
+        "name": "ownerAndTime",
+        "properties": [
+          { "$ownerId": "asc" },
+          { "$createdAt": "asc" }
+        ]
+      }
+    ],
+    "required": ["citizen_id", "subject_id", "attestation_class", "content_hash", "issued_at", "previous_hash", "public"],
+    "properties": {
+      "citizen_id": {
+        "type": "string",
+        "position": 0,
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Issuer identity (DPNS name or Dash identity ID)"
+      },
+      "subject_id": {
+        "type": "string",
+        "position": 1,
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Subject identity (who the claim is about)"
+      },
+      "attestation_class": {
+        "type": "string",
+        "position": 2,
+        "minLength": 1,
+        "maxLength": 30,
+        "description": "Claim type: confirmation | replication | correction | docket-shipped | endorsement | dispute"
+      },
+      "claim": {
+        "type": "string",
+        "position": 3,
+        "minLength": 0,
+        "maxLength": 5120,
+        "description": "Human-readable statement of the claim"
+      },
+      "evidence": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 0,
+        "maxItems": 10,
+        "position": 4,
+        "description": "Links to proof (URLs, tx hashes, commit SHAs)"
+      },
+      "content_hash": {
+        "type": "string",
+        "position": 5,
+        "minLength": 64,
+        "maxLength": 64,
+        "description": "SHA-256 of claim + evidence (integrity check)"
+      },
+      "issued_at": {
+        "type": "integer",
+        "position": 6,
+        "description": "When the claim was made (epoch ms)"
+      },
+      "expires_at": {
+        "type": "integer",
+        "position": 7,
+        "description": "Optional: when the claim is no longer valid (epoch ms)"
+      },
+      "previous_hash": {
+        "type": "string",
+        "position": 8,
+        "minLength": 64,
+        "maxLength": 64,
+        "description": "Hash of this issuer's prior attestation (chain linkage)"
+      },
+      "target_attestation_id": {
+        "type": "string",
+        "position": 9,
+        "minLength": 0,
+        "maxLength": 64,
+        "description": "Optional: ID of the attestation being disputed"
+      },
+      "public": {
+        "type": "boolean",
+        "position": 10,
+        "description": "Whether this attestation is visible in public profile"
+      },
+      "destination_policy": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 0,
+        "maxItems": 4,
+        "position": 11,
+        "description": "Allowed destinations: local | dash | 1f916 | public"
+      }
+    },
+    "additionalProperties": false
+  }
+}

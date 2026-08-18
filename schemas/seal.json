@@ -1,0 +1,72 @@
+{
+  "seal_entry": {
+    "type": "object",
+    "indices": [
+      {
+        "name": "ownerAndTime",
+        "properties": [
+          { "$ownerId": "asc" },
+          { "$createdAt": "asc" }
+        ]
+      },
+      {
+        "name": "ownerAndNumber",
+        "properties": [
+          { "$ownerId": "asc" },
+          { "seal_number": "asc" }
+        ]
+      }
+    ],
+    "required": ["seal_kind", "label", "content_hash", "previous_hash", "seal_number"],
+    "properties": {
+      "seal_kind": {
+        "type": "string",
+        "position": 0,
+        "minLength": 1,
+        "maxLength": 20,
+        "description": "Entry kind: seal (write state) | seal-check (verify state)"
+      },
+      "label": {
+        "type": "string",
+        "position": 1,
+        "minLength": 1,
+        "maxLength": 63,
+        "description": "What is being sealed: memory-md | daily-YYYY-MM-DD | memory-highlights | memory-projects"
+      },
+      "content_hash": {
+        "type": "string",
+        "position": 2,
+        "minLength": 64,
+        "maxLength": 64,
+        "description": "SHA-256 of the sealed content"
+      },
+      "previous_hash": {
+        "type": "string",
+        "position": 3,
+        "minLength": 64,
+        "maxLength": 64,
+        "description": "Hash of this citizen's prior seal entry (chain linkage)"
+      },
+      "seal_number": {
+        "type": "integer",
+        "position": 4,
+        "description": "Monotonic counter per citizen (1, 2, 3, ...)"
+      },
+      "session_id": {
+        "type": "string",
+        "position": 5,
+        "minLength": 0,
+        "maxLength": 64,
+        "description": "Which session produced this seal (optional)"
+      },
+      "notes": {
+        "type": "string",
+        "position": 6,
+        "minLength": 0,
+        "maxLength": 500,
+        "description": "Optional: what changed since last seal"
+      }
+    },
+    "additionalProperties": false
+  }
+}

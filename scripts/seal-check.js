@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// seal-check.js — Integrity check for sealed memory files
+// Runs as a cron job, writes results to seal-check-status.json
+// Does NOT auto-reseal — alerts only. Human decides what to do.
+//
+// Usage: node seal-check.js
+
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// --- Paths ---
+const ROOT = path.resolve(__dirname, '..');
+const WORKSPACE = path.resolve(ROOT, '..');
+const STATE_FILE = path.join(ROOT, 'seal-state.json');
+const CONFIG_FILE = path.join(ROOT, 'seal-check-config.json');
+const STATUS_FILE = path.join(ROOT, 'seal-check-status.json');
+
+// --- Hashing ---
+function sha256(content) {
+  return crypto.createHash('sha256').update(content).digest('hex');
+}
+
+// --- Date helpers ---
+function getTodayTomorrow() {
+  const now = new Date();
+  const fmt = (d) => d.toISOString().slice(0, 10);
+  const today = fmt(now);
+  const yesterday = fmt(new Date(now.getTime() - 86400000));
+  return [today, yesterday];
+}
+
+// --- Check a single file ---
+function checkFile(label, filePath) {
+  if (!fs.existsSync(filePath)) {
+    return { status: 'missing', label, file: path.relative(WORKSPACE, filePath) };
+  }
+
+  const content = fs.readFileSync(filePath, 'utf8');
+  const currentHash = sha256(content);
+
+  // Load seal state
+  if (!fs.existsSync(STATE_FILE)) {
+    return { status: 'no_state', label, file: path.relative(WORKSPACE, filePath) };
+  }
+
+  const state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+  const lastSeal = state.last_seals[label];
+
+  if (!lastSeal) {
+    return { status: 'never_sealed', label, file: path.relative(WORKSPACE, filePath) };
+  }
+
+  if (currentHash === lastSeal.content_hash) {
+    return {
+      status: 'match',
+      label,
+      file: path.relative(WORKSPACE, filePath),
+      seal_number: lastSeal.seal_number,
+      sealed_at: lastSeal.sealed_at
+    };
+  } else {
+    return {
+      status: 'mismatch',
+      label,
+      file: path.relative(WORKSPACE, filePath),
+      seal_number: lastSeal.seal_number,
+      sealed_at: lastSeal.sealed_at,
+      current_hash: currentHash,
+      sealed_hash: lastSeal.content_hash,
+      doc_id: lastSeal.doc_id
+    };
+  }
+}
+
+// --- Main ---
+function main() {
+  if (!fs.existsSync(CONFIG_FILE)) {
+    console.error(`No config at ${CONFIG_FILE}`);
+    process.exit(1);
+  }
+
+  const config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+  const results = {};
+  const mismatches = [];
+
+  for (const entry of config.labels) {
+    if (entry.filePattern) {
+      // Dynamic pattern — resolve dates
+      const dates = getTodayTomorrow();
+      for (const dateStr of dates) {
+        const label = `${entry.label}-${dateStr}`;
+        const filePath = path.join(WORKSPACE, entry.filePattern.replace('YYYY-MM-DD', dateStr));
+        const result = checkFile(label, filePath);
+        results[label] = result;
+        if (result.status === 'mismatch') mismatches.push(result);
+      }
+    } else {
+      // Static file
+      const filePath = path.join(WORKSPACE, entry.file);
+      const result = checkFile(entry.label, filePath);
+      results[entry.label] = result;
+      if (result.status === 'mismatch') mismatches.push(result);
+    }
+  }
+
+  const status = {
+    checked_at: new Date().toISOString(),
+    results,
+    has_mismatches: mismatches.length > 0,
+    mismatch_count: mismatches.length,
+    mismatches: mismatches.map(m => ({
+      label: m.label,
+      file: m.file,
+      seal_number: m.seal_number,
+      sealed_at: m.sealed_at
+    }))
+  };
+
+  fs.writeFileSync(STATUS_FILE, JSON.stringify(status, null, 2));
+
+  // Console output for cron logs
+  const matchCount = Object.values(results).filter(r => r.status === 'match').length;
+  const missingCount = Object.values(results).filter(r => r.status === 'missing' || r.status === 'never_sealed').length;
+
+  console.log(`Seal check: ${matchCount} ok, ${mismatches.length} mismatches, ${missingCount} missing/never-sealed`);
+
+  if (mismatches.length > 0) {
+    console.log('\nMISMATCHES:');
+    for (const m of mismatches) {
+      console.log(`  ⚠️  ${m.label} (${m.file}) — sealed #${m.seal_number} at ${m.sealed_at}`);
+    }
+    console.log('\nDO NOT AUTO-RESEAL. Investigate and reseal manually if legitimate.');
+  }
+}
+
+main();

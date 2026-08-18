@@ -1,0 +1,25 @@
+{
+  "last_seals": {
+    "memory-md": {
+      "seal_number": 2,
+      "content_hash": "8340c97c2e2aa41677891f50d7556243de1f216d58d183a96c0923fc6b0fd185",
+      "sealed_at": "2026-08-16T17:03:15.801Z",
+      "doc_id": "3SRqWCiQERWD7NobnhjaczaUGZT4GXRKv4L41xK2977T"
+    },
+    "daily-2026-08-16": {
+      "seal_number": 1,
+      "content_hash": "d7fe89fc8de1133a7fe5ff33db17923c207012b066cc8ac179cfc547a3d76889",
+      "sealed_at": "2026-08-16T17:03:06.943Z"
+    },
+    "memory-highlights": {
+      "seal_number": 1,
+      "content_hash": "71191cad5c2eb948b068077f881d98dab390fad599ccd3fff63ce090805b1298",
+      "sealed_at": "2026-08-16T17:03:07.493Z"
+    },
+    "memory-projects": {
+      "seal_number": 1,
+      "content_hash": "35fb900de785e7d20a4c9b491240a8ec2f57ba9f630e1ee41196c32faf2ad2a4",
+      "sealed_at": "2026-08-16T17:03:08.057Z"
+    }
+  }
+}
