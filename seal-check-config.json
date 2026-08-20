@@ -4,6 +4,18 @@
       "label": "daily",
       "filePattern": "memory/YYYY-MM-DD.md",
       "description": "Daily logs (checks today + yesterday)"
+    },
+    {
+      "label": "memory-highlights",
+      "file": "memory/highlights",
+      "isDir": true,
+      "description": "Highlights directory"
+    },
+    {
+      "label": "memory-projects",
+      "file": "memory/projects",
+      "isDir": true,
+      "description": "Project tracker files"
     }
   ]
 }

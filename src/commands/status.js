@@ -2,17 +2,13 @@
 
 import fs from 'fs';
 import path from 'path';
-import crypto from 'crypto';
 import { loadState } from '../lib/state.js';
+import { hashFile, hashDirectory } from '../lib/crypto.js';
 import { resolveWorkspace, resolveCheckConfig, resolveCheckStatus } from '../lib/paths.js';
 
 const WORKSPACE = resolveWorkspace();
 const CONFIG_FILE = resolveCheckConfig();
 const STATUS_FILE = resolveCheckStatus();
-
-function sha256(content) {
-  return crypto.createHash('sha256').update(content).digest('hex');
-}
 
 function getTodayTomorrow() {
   const now = new Date();
@@ -22,13 +18,12 @@ function getTodayTomorrow() {
   return [today, yesterday];
 }
 
-function checkFile(label, filePath) {
+function checkFile(label, filePath, isDir) {
   if (!fs.existsSync(filePath)) {
     return { status: 'missing', label, file: path.relative(WORKSPACE, filePath) };
   }
 
-  const content = fs.readFileSync(filePath, 'utf8');
-  const currentHash = sha256(content);
+  const { hash } = isDir ? hashDirectory(filePath, fs, path) : hashFile(filePath, fs);
 
   const state = loadState();
   const lastSeal = state.last_seals[label];
@@ -37,7 +32,7 @@ function checkFile(label, filePath) {
     return { status: 'never_sealed', label, file: path.relative(WORKSPACE, filePath) };
   }
 
-  if (currentHash === lastSeal.content_hash) {
+  if (hash === lastSeal.content_hash) {
     return {
       status: 'match',
       label,
@@ -52,7 +47,7 @@ function checkFile(label, filePath) {
       file: path.relative(WORKSPACE, filePath),
       seal_number: lastSeal.seal_number,
       sealed_at: lastSeal.sealed_at,
-      current_hash: currentHash,
+      current_hash: hash,
       sealed_hash: lastSeal.content_hash,
       doc_id: lastSeal.doc_id
     };
@@ -90,13 +85,14 @@ function runStatus(opts) {
       for (const dateStr of dates) {
         const label = `${entry.label}-${dateStr}`;
         const filePath = path.join(WORKSPACE, entry.filePattern.replace('YYYY-MM-DD', dateStr));
-        const result = checkFile(label, filePath);
+        const result = checkFile(label, filePath, false);
         results[label] = result;
         if (result.status === 'mismatch') mismatches.push(result);
       }
     } else {
       const filePath = path.join(WORKSPACE, entry.file);
-      const result = checkFile(entry.label, filePath);
+      const isDir = entry.isDir || false;
+      const result = checkFile(entry.label, filePath, isDir);
       results[entry.label] = result;
       if (result.status === 'mismatch') mismatches.push(result);
     }
