@@ -55,6 +55,52 @@ export async function loadSigner(sdk, identityData) {
   return { identity, identityKey, signer };
 }
 
+export async function getMaxJournalNumbers(sdk, journalContractId, identityId) {
+  const response = await sdk.documents.query({
+    dataContractId: journalContractId,
+    documentTypeName: 'journal_entry',
+    where: [['$ownerId', '==', identityId]],
+    orderBy: [['entry_number', 'desc']],
+    limit: 50
+  });
+
+  const result = { entries: {}, counters: {}, chain_heads: {} };
+  for (const doc of response.values()) {
+    if (!doc?.toObject) continue;
+    const obj = doc.toObject();
+    const entryId = obj.entry_id || '';
+    const entryNumber = typeof obj.entry_number === 'bigint'
+      ? Number(obj.entry_number)
+      : Number(obj.entry_number || 0);
+    const contentHash = obj.content_hash || '';
+    const journalType = obj.journal_type || 'note';
+    const previousHash = obj.previous_hash || '';
+
+    if (entryId && !result.entries[entryId]) {
+      result.entries[entryId] = {
+        entry_number: entryNumber,
+        type: journalType,
+        content_hash: contentHash,
+        previous_hash: previousHash,
+      };
+    }
+
+    // Track max entry number
+    if (!result.counters.total || entryNumber > result.counters.total) {
+      result.counters.total = entryNumber;
+      result.chain_heads.current = contentHash;
+    }
+
+    // Track per-type counters (strip date + seq to get base)
+    const typePrefix = entryId.split(':')[0];
+    if (!result.counters[typePrefix]) {
+      result.counters[typePrefix] = 0;
+    }
+  }
+
+  return result;
+}
+
 export async function getMaxSealNumbers(sdk, sealContractId, identityId) {
   const response = await sdk.documents.query({
     dataContractId: sealContractId,

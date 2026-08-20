@@ -12,6 +12,7 @@ import { registerSealCommand } from './commands/seal.js';
 import { registerSyncCommand } from './commands/sync.js';
 import { registerCheckCommand } from './commands/check.js';
 import { registerStatusCommand } from './commands/status.js';
+import { registerJournalCommand } from './commands/journal.js';
 
 const program = new Command();
 
@@ -24,5 +25,6 @@ registerSealCommand(program);
 registerSyncCommand(program);
 registerCheckCommand(program);
 registerStatusCommand(program);
+registerJournalCommand(program);
 
 program.parse();
