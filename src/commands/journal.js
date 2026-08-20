@@ -127,6 +127,10 @@ async function runJournal(opts) {
       public: isPublic,
       write_mode: 'tamper',
       content: '',
+      // NOTE: related_entries and destination_policy are registered as byteArray in the
+      // schema but the current testnet/evo-sdk cannot encode variable-length byte arrays
+      // for on-chain writes (WASM converts Uint8Array to BigInt, platform rejects proof).
+      // These fields are stored locally in receipts only. Re-evaluate after testnet upgrade.
     }
   });
 

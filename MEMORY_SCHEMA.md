@@ -428,6 +428,68 @@ No rush. New entries follow the schema. Existing files migrated opportunisticall
 
 ---
 
+## 13. Backlog
+
+### 13.1 Receipt System (v1.1)
+
+**Status:** Designed, not yet implemented
+**Design doc:** `openclaw-dash-memory/RECEIPT_DESIGN.md`
+
+Seal and Journal operations generate local JSON receipts as proof of on-chain write. Receipts are created after the Dash document write, not before — eliminating the frontmatter enforcement burden.
+
+**Key decisions:**
+- Receipts stored in `.seal-receipts/{seal,journal}/` directories
+- CLI flags: `--receipt` (default on), `--no-receipt`, `--receipt-dir`
+- New `dash-memory receipts` command for listing and verifying
+- Receipts include: seal_number, dash_doc_id, content_hash, session_id, 1f916_seal_id
+- Index file (`index.json`) optional — receipts are self-contained
+
+**Depends on:** Journal command implementation
+
+### 13.2 Journal Command (v1.1)
+
+**Status:** Schema defined, not yet implemented
+**Schema:** `openclaw-dash-memory/schemas/journal.json`
+
+`dash-memory journal` creates structured journal entries on Dash with rich metadata (entry_type, category, destination_policy). Distinct from `seal` which is pure integrity verification.
+
+**Seal vs Journal divide:**
+- **Seal:** "Has this file changed?" — hash chain, minimal metadata
+- **Journal:** "What happened and when?" — structured logging, queryable by type/category
+
+**Depends on:** Receipt system for local proof of on-chain write
+
+### 13.3 ATTESTATION_SEAL_SPEC.md Update
+
+**Status:** Needs alignment with dash-memory CLI
+
+Update the spec to reflect:
+- CLI commands for creating seals and attestations
+- v4 contract IDs (current spec references older contracts)
+- Receipt system as the announcement-ready feature
+- Workflow section: "Seal your memory" → CLI → on-chain → receipt
+
+**Timing:** After Journal command is implemented
+
+### 13.4 Frontmatter as Receipt (Design Note)
+
+**Status:** Design discussion complete
+
+Instead of requiring frontmatter before sealing, generate frontmatter as a receipt after the on-chain write. This flips the model:
+
+- **Before:** Frontmatter required → seal
+- **After:** Seal → frontmatter as receipt
+
+**Benefits:**
+- No enforcement burden on agent
+- Deterministic (CLI generates receipts)
+- Queryable locally without hitting Dash
+- Audit trail of what's on-chain
+
+**Implemented as part of:** Receipt System (§13.1)
+
+---
+
 *Created: 2026-08-15*
-*Updated: 2026-08-15 — v4: Removed importance, promoted flag, and dreaming integration. Spec defines structure only. On-chain gating via dash.write/dash.journalType.*
+*Updated: 2026-08-20 — Added Backlog section (§13) with Receipt System, Journal Command, SPEC update, and Frontmatter-as-Receipt design.*
 *Owner: Trixia (draft), Jon (review and approval)*
