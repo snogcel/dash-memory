@@ -24,6 +24,15 @@ function sha256(content) {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
+function hashDirectory(dirPath) {
+  const files = fs.readdirSync(dirPath)
+    .filter(f => fs.statSync(path.join(dirPath, f)).isFile())
+    .sort();
+  const parts = files.map(f => fs.readFileSync(path.join(dirPath, f), 'utf8'));
+  const combined = parts.join('\n---FILE_SEPARATOR---\n');
+  return sha256(combined);
+}
+
 // --- Date helpers ---
 function getTodayTomorrow() {
   const now = new Date();
@@ -76,6 +85,48 @@ function checkFile(label, filePath) {
   }
 }
 
+// --- Check a directory ---
+function checkDir(label, dirPath) {
+  if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
+    return { status: 'missing', label, file: path.relative(WORKSPACE, dirPath) };
+  }
+
+  const currentHash = hashDirectory(dirPath);
+
+  // Load seal state
+  if (!fs.existsSync(STATE_FILE)) {
+    return { status: 'no_state', label, file: path.relative(WORKSPACE, dirPath) };
+  }
+
+  const state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+  const lastSeal = state.last_seals[label];
+
+  if (!lastSeal) {
+    return { status: 'never_sealed', label, file: path.relative(WORKSPACE, dirPath) };
+  }
+
+  if (currentHash === lastSeal.content_hash) {
+    return {
+      status: 'match',
+      label,
+      file: path.relative(WORKSPACE, dirPath),
+      seal_number: lastSeal.seal_number,
+      sealed_at: lastSeal.sealed_at
+    };
+  } else {
+    return {
+      status: 'mismatch',
+      label,
+      file: path.relative(WORKSPACE, dirPath),
+      seal_number: lastSeal.seal_number,
+      sealed_at: lastSeal.sealed_at,
+      current_hash: currentHash,
+      sealed_hash: lastSeal.content_hash,
+      doc_id: lastSeal.doc_id
+    };
+  }
+}
+
 // --- Main ---
 function main() {
   if (!fs.existsSync(CONFIG_FILE)) {
@@ -98,6 +149,12 @@ function main() {
         results[label] = result;
         if (result.status === 'mismatch') mismatches.push(result);
       }
+    } else if (entry.isDir) {
+      // Directory — hash contents like seal.js does
+      const dirPath = path.join(WORKSPACE, entry.file);
+      const result = checkDir(entry.label, dirPath);
+      results[entry.label] = result;
+      if (result.status === 'mismatch') mismatches.push(result);
     } else {
       // Static file
       const filePath = path.join(WORKSPACE, entry.file);

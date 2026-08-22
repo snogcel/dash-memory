@@ -13,14 +13,14 @@ const ENTRY_TYPES = ['core', 'suspend', 'note'];
 // Categories (matches on-chain schema)
 const CATEGORIES = ['decision', 'preference', 'tool', 'project', 'person', 'fact', 'maintenance', 'identity', 'continuity', 'discovery', 'general'];
 
-// Default destination policies by entry type
-// NOTE: destination_policy is registered as byteArray in the schema but
-// the evo-sdk can't encode it properly for on-chain writes.
-// Stored locally in receipts; on-chain field left empty for now.
-const DEFAULT_POLICY_NAMES = {
-  core:     ['local', 'dash', '1f916', 'public'],
-  suspend:  ['local'],
-  note:     ['local', 'dash'],
+// Valid destination policy tokens
+const VALID_POLICIES = ['local', 'dash', '1f916', 'public'];
+
+// Default destination policies by entry type (pipe-delimited string)
+const DEFAULT_POLICY = {
+  core:     'local|dash|1f916|public',
+  suspend:  'local',
+  note:     'local|dash',
 };
 
 export function registerJournalCommand(program) {
@@ -31,6 +31,7 @@ export function registerJournalCommand(program) {
     .requiredOption('-f, --file <path>', 'File containing the entry content')
     .option('-c, --category <string>', 'Category (see: ' + CATEGORIES.join(', ') + ')', 'general')
     .option('-S, --summary <string>', 'One-sentence summary of this entry')
+    .option('-p, --policy <string>', 'Destination policy (pipe-delimited: local|dash|1f916|public)')
     .option('--public', 'Make this entry public (core entries only)', false)
     .option('-s, --session <id>', 'Session ID that produced this entry')
     .option('--no-receipt', 'Skip receipt generation')
@@ -95,8 +96,16 @@ async function runJournal(opts) {
   // 6. Get previous hash (chain linkage)
   const previousHash = journalState.chain_heads.current || '0'.repeat(64);
 
-  // 7. Determine destination policy
-  const destinationPolicy = DEFAULT_POLICY_NAMES[type] || DEFAULT_POLICY_NAMES.note;
+  // 7. Determine destination policy (pipe-delimited string)
+  let destinationPolicy = opts.policy || DEFAULT_POLICY[type] || DEFAULT_POLICY.note;
+
+  // Validate policy tokens
+  const policyTokens = destinationPolicy.split('|');
+  const invalidTokens = policyTokens.filter(t => !VALID_POLICIES.includes(t));
+  if (invalidTokens.length > 0) {
+    console.error(`❌ Invalid policy tokens: ${invalidTokens.join(', ')}. Valid: ${VALID_POLICIES.join(', ')}`);
+    process.exit(1);
+  }
 
   // 8. Auto-generate summary from content if not provided
   const autoSummary = summary || content.split('\n').find(l => l.trim() && !l.startsWith('#') && !l.startsWith('---'))?.trim().slice(0, 200) || '';
@@ -105,11 +114,11 @@ async function runJournal(opts) {
   const sdk = await connectSdk();
   const { identityKey, signer } = await loadSigner(sdk, identityData);
 
-  // 10. Create on-chain document (only schema-registered fields)
+  // 10. Create on-chain document
   console.log(`\n📝 Entry ID: ${entryId}`);
   console.log(`🔢 Entry #${entryNumber} | ${type} | category: ${category}`);
   console.log(`🔗 Previous: ${previousHash.slice(0, 12)}...`);
-  console.log(`🌐 Policy: ${destinationPolicy.join(', ')}`);
+  console.log(`🌐 Policy: ${destinationPolicy}`);
 
   const sessionId = session || process.env.OPENCLAW_SESSION_ID || process.env.SESSION_ID || '';
 
@@ -127,10 +136,7 @@ async function runJournal(opts) {
       public: isPublic,
       write_mode: 'tamper',
       content: '',
-      // NOTE: related_entries and destination_policy are registered as byteArray in the
-      // schema but the current testnet/evo-sdk cannot encode variable-length byte arrays
-      // for on-chain writes (WASM converts Uint8Array to BigInt, platform rejects proof).
-      // These fields are stored locally in receipts only. Re-evaluate after testnet upgrade.
+      destination_policy: destinationPolicy,
     }
   });
 
@@ -141,7 +147,7 @@ async function runJournal(opts) {
   const docId = doc.id?.toString?.() || doc.id;
   console.log(`✅ Journal entry sealed! Document ID: ${docId}`);
 
-  // 12. Update local state (rich metadata stays local)
+  // 12. Update local state
   state.journal = journalState;
   journalState.counters.total = entryNumber;
   journalState.counters[type] = typeCounter;
@@ -190,7 +196,7 @@ async function runJournal(opts) {
     console.log(`Previous:  ${previousHash}`);
     console.log(`Doc ID:    ${docId}`);
     console.log(`Public:    ${isPublic}`);
-    console.log(`Policy:    ${destinationPolicy.join(', ')}`);
+    console.log(`Policy:    ${destinationPolicy}`);
   }
 }
 

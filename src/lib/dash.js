@@ -20,7 +20,7 @@ export function initWasm() {
 export function loadIdentity(workspace) {
   const secretsDir = workspace
     ? path.join(workspace, '.secrets')
-    : resolveSecretsDir(workspace || process.cwd());
+    : resolveSecretsDir();
   const identityFile = fs.readdirSync(secretsDir).find(f => f.startsWith('dash-identity-') && f.endsWith('.json'));
   if (!identityFile) {
     throw new Error('No identity file found in .secrets/');
