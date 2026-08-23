@@ -33,13 +33,26 @@ function hashDirectory(dirPath) {
   return sha256(combined);
 }
 
-// --- Date helpers ---
-function getTodayTomorrow() {
-  const now = new Date();
-  const fmt = (d) => d.toISOString().slice(0, 10);
-  const today = fmt(now);
-  const yesterday = fmt(new Date(now.getTime() - 86400000));
-  return [today, yesterday];
+// --- Pattern matching ---
+// Extract the directory and filename pattern from a filePattern like "memory/YYYY-MM-DD.md"
+function parseFilePattern(filePattern) {
+  const parts = filePattern.split('/');
+  const fileName = parts.pop();
+  const dir = path.join(WORKSPACE, ...parts);
+  return { dir, fileName };
+}
+
+// Find all files matching a pattern like YYYY-MM-DD.md in a directory
+function findMatchingFiles(dir, fileNamePattern) {
+  if (!fs.existsSync(dir)) return [];
+  const regex = new RegExp('^' + fileNamePattern
+    .replace(/YYYY/g, '(\\d{4})')
+    .replace(/MM/g, '(\\d{2})')
+    .replace(/DD/g, '(\\d{2})')
+    .replace(/\./g, '\\\.') + '$');
+  return fs.readdirSync(dir)
+    .filter(f => regex.test(f))
+    .sort();
 }
 
 // --- Check a single file ---
@@ -140,14 +153,23 @@ function main() {
 
   for (const entry of config.labels) {
     if (entry.filePattern) {
-      // Dynamic pattern — resolve dates
-      const dates = getTodayTomorrow();
-      for (const dateStr of dates) {
+      // Dynamic pattern — find all matching files
+      const { dir, fileName } = parseFilePattern(entry.filePattern);
+      const matchingFiles = findMatchingFiles(dir, fileName);
+      for (const file of matchingFiles) {
+        const dateStr = file.replace(/\.md$/, '');
         const label = `${entry.label}-${dateStr}`;
-        const filePath = path.join(WORKSPACE, entry.filePattern.replace('YYYY-MM-DD', dateStr));
+        const filePath = path.join(dir, file);
         const result = checkFile(label, filePath);
         results[label] = result;
         if (result.status === 'mismatch') mismatches.push(result);
+      }
+      // Also check sealed files that no longer exist on disk
+      const state = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : { last_seals: {} };
+      for (const [label, seal] of Object.entries(state.last_seals)) {
+        if (label.startsWith(entry.label + '-') && !results[label]) {
+          results[label] = { status: 'missing', label, file: entry.filePattern.replace('YYYY-MM-DD', label.replace(entry.label + '-', '')) };
+        }
       }
     } else if (entry.isDir) {
       // Directory — hash contents like seal.js does

@@ -95,27 +95,18 @@ async function main() {
 
     // Update REGISTERED_CONTRACTS.json
     const existing = JSON.parse(fs.readFileSync(CONTRACTS_FILE, 'utf8'));
-    const v4JournalId = existing.contracts.journal;
 
     const updated = {
       ...existing,
       contracts: {
         ...existing.contracts,
         journal: contractId,
-      },
-      previous_versions: {
-        ...existing.previous_versions,
-        v4: {
-          ...existing.previous_versions?.v4,
-          journal: v4JournalId,
-        }
       }
     };
 
     fs.writeFileSync(CONTRACTS_FILE, JSON.stringify(updated, null, 2));
     console.log(`💾 Updated ${CONTRACTS_FILE}`);
-    console.log(`   v4 journal ID archived: ${v4JournalId}`);
-    console.log(`   v5 journal ID: ${contractId}`);
+    console.log(`   journal ID: ${contractId}`);
 
   } catch (e) {
     console.error(`\n❌ Failed: ${e.message?.slice(0, 300)}`);

@@ -1,33 +1,10 @@
 {
   "identity": "BjHkhycxqPbt8s5eDYgQ9nm4QSGtfDNLwzXQZRLbUjZV",
   "network": "testnet",
-  "version": "v3",
   "registered_at": "2026-08-16T19:17:00Z",
   "contracts": {
     "seal": "6nZTxP23TDzdjuyMVsJehqvuU35DBi4AVYKUrUejCSX5",
     "journal": "7kPexmGhvbwqVhZ6dkdLAYQtVuSP42oVG8Qb2uRozCYu",
     "attestation": "4NGN2WsoGqP1TLRcQw4skzf6qU862sBv7NC41L9Wosqq"
-  },
-  "previous_versions": {
-    "v2": {
-      "seal": "7nvsWQawN3geJNhGQVFavGkBdXYSDKE6wWnHoM6rrf3N",
-      "journal": "GRq9Dep4PwxtAX3JK7vDVJRxff49SAEhxbdNswKqQYyd",
-      "attestation": "HVnqRVVx9G7dyXVEpxXuEwrQ6gHqFrpv8DdKQsM6tj7m",
-      "note": "Seal registered via bridge.thepasta.org; Journal/Attestation via SDK (indices + mutable:false caused silent failures)"
-    },
-    "v1": {
-      "journal": "CJmAy7uXTBfMactY2bhB9CHAiBUC7SjvHjV9wUwGTQaU",
-      "seal": "9AHgHV71FAeK8kCSr9bEJ9cfY2GzYFn9vQjzDBSDsYRB",
-      "attestation": "GX1zUUcGm6zG5Jpb8BvkVpN7ccQJtA4aYsmcX8pWSAPv"
-    },
-    "v4": {
-      "journal": "BKeexStK6DFRLSaygHUeiDQcrQrLbKgLAeBgHNVrX8b7"
-    }
-  },
-  "note": "v3 registered via bridge.thepasta.org. No mutable:false, no items property on arrays, only ownerAndTime index.",
-  "v3_archive": {
-    "seal": "BscjomeurMDxAFoUfdWc9wDfW9kZEjetwxbDAeDLqVmU",
-    "attestation": "D1L9jqxTXLrgWNy8YuZ1gcF2UHvnnZCu7P3ccNUn9ocB",
-    "journal": "DXJqCjhD98egW63RYGfAvNpf6PUCKPNvgzDtLYoLd2Bv"
   }
 }

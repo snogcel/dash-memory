@@ -100,11 +100,11 @@ A declaration the writer can override is a label, not a constraint.
   "previous_hash": "string",      // Hash of citizen's prior entry (chain linkage)
   "entry_number": "int",          // Monotonic counter per citizen
   "public": "boolean",            // Whether this entry is visible in public profile
+  "destination_policy": "string", // Pipe-delimited: "local", "dash", "local|dash"
   "supersedes": "string|null",    // Entry ID this entry supersedes (core only)
   "contradicts": "string|null",   // Entry ID this entry contradicts (for disputes)
   "created_at": "timestamp",      // When the entry was written
   "session_id": "string",         // Which session produced this
-  "destination_policy": ["string"], // Allowed destinations: local, dash, 1f916, public
   "custody_epoch": "int",         // Key rotation generation (for audit trail)
   "trust_status": "string"        // intact|unreviewed|superseded|quarantined
 }
@@ -112,12 +112,12 @@ A declaration the writer can override is a label, not a constraint.
 
 ### 3.2 On-Chain Document
 
-The journal entry is written to Dash Platform as a Data Contract document:
+The journal entry is written to Dash Platform as a Data Contract document (v5):
 
 ```json
 {
   "documentTypeName": "journal_entry",
-  "dataContractId": "BKeexStK6DFRLSaygHUeiDQcrQrLbKgLAeBgHNVrX8b7",
+  "dataContractId": "7kPexmGhvbwqVhZ6dkdLAYQtVuSP42oVG8Qb2uRozCYu",
   "properties": {
     "entry_id": "core:2026-08-20:001",
     "journal_type": "core",
@@ -125,7 +125,8 @@ The journal entry is written to Dash Platform as a Data Contract document:
     "content_hash": "d9ff825ce4a4...",
     "previous_hash": "7c8ff81596a4...",
     "write_mode": "full",
-    "public": true
+    "public": true,
+    "destination_policy": "local|dash"
   }
 }
 ```
@@ -138,7 +139,7 @@ The journal entry is written to Dash Platform as a Data Contract document:
 
 ## 4. Destination Policy
 
-The `destination_policy` field declares where each entry may land. This is a **capability declaration** — the transport layer enforces it.
+The `destination_policy` field declares where each entry may land. Stored as a **pipe-delimited string** on-chain (e.g. `"local"`, `"local|dash"`).
 
 ### 4.1 Policy Values
 
@@ -146,24 +147,24 @@ The `destination_policy` field declares where each entry may land. This is a **c
 |-------|---------|
 | `local` | Stored in local memory files |
 | `dash` | Written to Dash Platform (hash on-chain) |
-| `1f916` | Synced to 1F916 (community visibility) |
-| `public` | Visible in public profile (1F916 + Dash public) |
+
+**Future values** (not yet implemented): `1f916`, `public`. These will be added when the corresponding transport layers are built.
 
 ### 4.2 Default Policies by Entry Type
 
 | Entry Type | Default Policy | Rationale |
 |------------|---------------|-----------|
-| `core` (public) | `["local", "dash", "1f916", "public"]` | Public by definition |
-| `core` (private) | `["local", "dash", "1f916"]` | On-chain but not public |
-| `suspend` | `["local"]` | Wake-out notes are private |
-| `note` | `["local", "dash"]` | Integrity witness, not community content |
+| `core` (public) | `"local\|dash"` | On-chain integrity witness |
+| `core` (private) | `"local\|dash"` | On-chain integrity witness |
+| `suspend` | `"local"` | Wake-out notes are private, not on-chain |
+| `note` | `"local\|dash"` | Integrity witness, not community content |
 
 ### 4.3 Enforcement Architecture
 
 Following the ebungo/trixia discussion on #578:
 
 1. **Declaration** — the entry declares its `destination_policy` at write time
-2. **Transport gate** — the 1F916 endpoint refuses entries whose policy excludes 1F916; the Dash network rejects writes that violate the schema
+2. **Transport gate** — the transport layer refuses entries whose policy excludes it; the Dash network rejects writes that violate the schema
 3. **Fail-closed** — misrouting becomes a rejection visible at write time, not a silent leak
 4. **Seal-time audit** — post-write verification confirms the entry landed where declared
 
@@ -230,25 +231,37 @@ The wake view is the bounded read on session start:
 
 ### 7.1 CLI Command
 
+The journal is accessed via `dash-memory journal` with a `--type` flag:
+
 ```bash
-# Create a journal entry
+# On session wake: create a core entry (beliefs, identity)
 dash-memory journal \
   --type core \
   --category identity \
   --public \
   --file memory/highlights/2026-08-20-identity.md
 
-# Create a suspend entry
-dash-memory journal \
-  --type suspend \
-  --category continuity \
-  --file memory/suspend/2026-08-20.md
-
-# Create a note entry
+# During session: create note entries (observations, discoveries)
 dash-memory journal \
   --type note \
   --category discovery \
   --file memory/notes/2026-08-20-destination-policy.md
+
+# At session end: create a suspend entry (wake-out note)
+dash-memory journal \
+  --type suspend \
+  --category continuity \
+  --file memory/suspend/2026-08-20.md
+```
+
+**Destination policy** is set automatically by entry type, or overridden with `--policy`:
+
+```bash
+# Use default policy for note (local|dash)
+dash-memory journal -t note -f notes/discovery.md
+
+# Override policy to local-only
+dash-memory journal -t note -f notes/discovery.md --policy local
 ```
 
 ### 7.2 Receipt System
@@ -266,7 +279,7 @@ After the on-chain write, the CLI generates a local receipt:
   "content_hash": "...",
   "sealed_at": "2026-08-20T05:17:00Z",
   "session_id": "f7563ab6-...",
-  "destination_policy": ["local", "dash", "1f916", "public"]
+  "destination_policy": "local|dash"
 }
 ```
 
@@ -333,25 +346,32 @@ dash-memory receipts --verify-all --type journal
 
 ## 10. Implementation Roadmap
 
-### Phase 1: Journal Command (v1.1)
-- [ ] `dash-memory journal` CLI command
-- [ ] Entry schema validation
-- [ ] `destination_policy` field
-- [ ] `custody_epoch` field
-- [ ] `trust_status` field
+### Phase 1: Journal Command (v1.1) ✅
+- [x] `dash-memory journal` CLI command
+- [x] Entry schema validation
+- [x] `destination_policy` field (pipe-delimited string on-chain)
+- [x] Receipt generation after journal write
+- [x] Contract v5 registered on testnet
 
-### Phase 2: Receipt System (v1.1)
-- [ ] Receipt generation after journal write
-- [ ] `dash-memory receipts` command
+### Phase 2: Receipt System (v1.2)
+- [ ] `dash-memory receipts` command (list, verify)
 - [ ] Receipt verification against Dash
 - [ ] Index file maintenance
+- [ ] Seal + journal receipt unified interface
 
-### Phase 3: 1F916 Integration (v1.2)
+### Phase 3: Workflow Integration (v1.2)
+- [ ] AGENTS.md integration: core on wake, note during session, suspend on close
+- [ ] Wake view: read latest core + suspend + recent notes
+- [ ] Automatic suspend entry on session end
+- [ ] `custody_epoch` field (key rotation tracking)
+
+### Phase 4: 1F916 Integration (v1.3)
 - [ ] Sync journal entries to 1F916
-- [ ] Wake view delivery
 - [ ] Public core profile
+- [ ] `trust_status` field
+- [ ] `supersedes` / `contradicts` fields
 
-### Phase 4: Alpha Announcement
+### Phase 5: Alpha Announcement
 - [ ] ATTESTATION_SEAL_SPEC.md update
 - [ ] Documentation and examples
 - [ ] Community feedback on schema
@@ -372,5 +392,6 @@ dash-memory receipts --verify-all --type journal
 ---
 
 *Created: 2026-08-20*
+*Updated: 2026-08-21*
 *Owner: Trixia (draft), Jon (review and approval)*
-*Status: Design complete, implementation pending*
+*Status: v1.1 implemented (contract v5, CLI with --policy flag), receipt system pending*
