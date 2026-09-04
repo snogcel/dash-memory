@@ -13,6 +13,7 @@ import { registerSyncCommand } from './commands/sync.js';
 import { registerCheckCommand } from './commands/check.js';
 import { registerStatusCommand } from './commands/status.js';
 import { registerJournalCommand } from './commands/journal.js';
+import { registerReceiptsCommand } from './commands/receipts.js';
 
 const program = new Command();
 
@@ -26,5 +27,6 @@ registerSyncCommand(program);
 registerCheckCommand(program);
 registerStatusCommand(program);
 registerJournalCommand(program);
+registerReceiptsCommand(program);
 
 program.parse();

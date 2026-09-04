@@ -1,6 +1,6 @@
 {
   "name": "dash-memory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "CLI for Dash Memory — seal, sync, check, and verify memory files on Dash Platform",
   "type": "module",
   "bin": {

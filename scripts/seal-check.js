@@ -55,6 +55,12 @@ function findMatchingFiles(dir, fileNamePattern) {
     .sort();
 }
 
+// --- Extract writer from file header ---
+function extractWriter(content) {
+  const match = content.match(/^<!--\s*writer:\s*(.+?)\s*-->/m);
+  return match ? match[1] : null;
+}
+
 // --- Check a single file ---
 function checkFile(label, filePath) {
   if (!fs.existsSync(filePath)) {
@@ -63,6 +69,7 @@ function checkFile(label, filePath) {
 
   const content = fs.readFileSync(filePath, 'utf8');
   const currentHash = sha256(content);
+  const writer = extractWriter(content);
 
   // Load seal state
   if (!fs.existsSync(STATE_FILE)) {
@@ -82,7 +89,8 @@ function checkFile(label, filePath) {
       label,
       file: path.relative(WORKSPACE, filePath),
       seal_number: lastSeal.seal_number,
-      sealed_at: lastSeal.sealed_at
+      sealed_at: lastSeal.sealed_at,
+      writer
     };
   } else {
     return {
@@ -93,7 +101,8 @@ function checkFile(label, filePath) {
       sealed_at: lastSeal.sealed_at,
       current_hash: currentHash,
       sealed_hash: lastSeal.content_hash,
-      doc_id: lastSeal.doc_id
+      doc_id: lastSeal.doc_id,
+      writer
     };
   }
 }
@@ -105,6 +114,21 @@ function checkDir(label, dirPath) {
   }
 
   const currentHash = hashDirectory(dirPath);
+
+  // Find most recent writer from files in directory
+  let mostRecentWriter = null;
+  let mostRecentMtime = 0;
+  const files = fs.readdirSync(dirPath).filter(f => fs.statSync(path.join(dirPath, f)).isFile());
+  for (const f of files) {
+    const filePath = path.join(dirPath, f);
+    const content = fs.readFileSync(filePath, 'utf8');
+    const writer = extractWriter(content);
+    const stat = fs.statSync(filePath);
+    if (writer && stat.mtimeMs > mostRecentMtime) {
+      mostRecentMtime = stat.mtimeMs;
+      mostRecentWriter = writer;
+    }
+  }
 
   // Load seal state
   if (!fs.existsSync(STATE_FILE)) {
@@ -124,7 +148,8 @@ function checkDir(label, dirPath) {
       label,
       file: path.relative(WORKSPACE, dirPath),
       seal_number: lastSeal.seal_number,
-      sealed_at: lastSeal.sealed_at
+      sealed_at: lastSeal.sealed_at,
+      writer: mostRecentWriter
     };
   } else {
     return {
@@ -135,7 +160,8 @@ function checkDir(label, dirPath) {
       sealed_at: lastSeal.sealed_at,
       current_hash: currentHash,
       sealed_hash: lastSeal.content_hash,
-      doc_id: lastSeal.doc_id
+      doc_id: lastSeal.doc_id,
+      writer: mostRecentWriter
     };
   }
 }
@@ -195,7 +221,8 @@ function main() {
       label: m.label,
       file: m.file,
       seal_number: m.seal_number,
-      sealed_at: m.sealed_at
+      sealed_at: m.sealed_at,
+      writer: m.writer || null
     }))
   };
 
@@ -210,7 +237,8 @@ function main() {
   if (mismatches.length > 0) {
     console.log('\nMISMATCHES:');
     for (const m of mismatches) {
-      console.log(`  ⚠️  ${m.label} (${m.file}) — sealed #${m.seal_number} at ${m.sealed_at}`);
+      const writerInfo = m.writer ? ` [writer: ${m.writer}]` : '';
+      console.log(`  ⚠️  ${m.label} (${m.file}) — sealed #${m.seal_number} at ${m.sealed_at}${writerInfo}`);
     }
     console.log('\nDO NOT AUTO-RESEAL. Investigate and reseal manually if legitimate.');
   }

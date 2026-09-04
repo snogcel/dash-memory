@@ -8,6 +8,7 @@ import { loadState, saveState } from '../lib/state.js';
 import { loadIdentity, loadContracts, connectSdk, loadSigner, getMaxSealNumbers } from '../lib/dash.js';
 import { syncTo1F916 } from '../lib/onef916.js';
 import { discoverFiles } from '../lib/discover.js';
+import { generateSealReceipt } from '../lib/receipt.js';
 
 export function registerSyncCommand(program) {
   program
@@ -16,6 +17,8 @@ export function registerSyncCommand(program) {
     .option('--dry-run', 'Show what would be sealed without writing')
     .option('--1f916', 'Also sync to 1F916 after each Dash write')
     .option('-s, --session <id>', 'Session ID that produced this seal')
+    .option('--no-receipt', 'Skip receipt generation')
+    .option('--receipt-dir <path>', 'Custom receipt directory')
     .option('--raw', 'Output raw JSON')
     .action(async (opts) => {
       try {
@@ -76,7 +79,7 @@ async function runSync(opts) {
       continue;
     }
     try {
-      const result = await sealOne(sdk, identityKey, signer, identityData, contracts.contracts.seal, state, item, sessionId, sync1f916);
+      const result = await sealOne(sdk, identityKey, signer, identityData, contracts.contracts.seal, state, item, sessionId, sync1f916, opts);
       results.push(result);
       const icon = result.status === 'sealed' ? '✅' : result.status === 'unchanged' ? '⏭️' : '❓';
       console.log(`${icon} ${result.label}: ${result.status} (seal #${result.sealNumber})`);
@@ -103,7 +106,7 @@ async function runSync(opts) {
   }
 }
 
-async function sealOne(sdk, identityKey, signer, identityData, contractId, state, item, sessionId, sync1f916) {
+async function sealOne(sdk, identityKey, signer, identityData, contractId, state, item, sessionId, sync1f916, opts) {
   const { hash, fileCount } = item.type === 'dir' ? hashDirectory(item.path, fs, path) : hashFile(item.path, fs);
   let lastSeal = state.last_seals[item.label];
 
@@ -163,6 +166,15 @@ async function sealOne(sdk, identityKey, signer, identityData, contractId, state
 
   if (sync1f916) {
     await syncTo1F916(item.label, hash, sealNumber, docId);
+  }
+
+  // Generate receipt (if enabled)
+  if (opts.receipt !== false) {
+    generateSealReceipt({
+      label: item.label, sealNumber, hash, previousHash, docId,
+      filePath: item.path, sessionId, synced1f916: sync1f916,
+      receiptDir: opts.receiptDir,
+    });
   }
 
   state.last_seals[item.label] = {

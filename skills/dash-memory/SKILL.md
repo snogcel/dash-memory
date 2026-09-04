@@ -1,7 +1,7 @@
 ---
 name: dash-memory
-description: Seal, sync, check, and verify memory files on Dash Platform blockchain. Use when user asks to seal memory, check integrity, verify hashes, sync to blockchain, run seal-check, or manage memory integrity on Dash. Provides cryptographic audit trail for agent memory via Dash Data Contracts.
-argument-hint: "seal -l <label> -f <file> [--1f916] [--force] | sync [--dry-run] [--1f916] | check -l <label> -f <file> | status"
+description: Seal, sync, check, and verify memory files on Dash Platform blockchain. Use when user asks to seal memory, check integrity, verify hashes, sync to blockchain, run seal-check, manage memory integrity on Dash, create journal entries, or list/verify receipts. Provides cryptographic audit trail for agent memory via Dash Data Contracts.
+argument-hint: "seal -l <label> -f <file> [--1f916] [--force] | sync [--dry-run] [--1f916] | check -l <label> -f <file> | status | journal -t <type> -f <file> | receipts [--list|--show|--verify]"
 metadata:
   cliHelp: "dash-memory --help"
 ---
@@ -20,6 +20,8 @@ Use the `dash-memory` CLI to seal memory files to Dash Platform, verify integrit
 | `dash-memory sync` | Seal all memory files (batch) | User wants to seal everything, or says "seal memory" |
 | `dash-memory check` | Verify a file against its last seal | User wants to check if a file has been tampered with |
 | `dash-memory status` | Batch integrity check | User wants to verify all sealed files at once |
+| `dash-memory journal` | Write a structured journal entry | User wants to record what happened (not just hash) |
+| `dash-memory receipts` | List/verify receipts | User wants to see proof of on-chain writes |
 
 ## Sub-command Reference
 
@@ -73,6 +75,40 @@ dash-memory status [--raw]
 ```
 
 Runs batch integrity check against `seal-check-config.json`. Writes results to `seal-check-status.json`. Use this for startup verification.
+
+### journal
+
+```bash
+dash-memory journal -t <type> -f <file> [-c <category>] [-S <summary>] [--public]
+```
+
+| Flag | Required | Description |
+|------|----------|-------------|
+| `-t, --type` | Yes | Entry type: `core`, `suspend`, `note` |
+| `-f, --file` | Yes | File containing the entry content |
+| `-c, --category` | No | Category (decision, preference, tool, project, person, fact, maintenance, identity, continuity, discovery, general) |
+| `-S, --summary` | No | One-sentence summary |
+| `-p, --policy` | No | Destination policy (pipe-delimited: `local|dash|1f916|public`) |
+| `--public` | No | Make entry public (core entries only) |
+| `--no-receipt` | No | Skip receipt generation |
+| `--raw` | No | Output raw JSON |
+
+**Seal vs Journal:** Seal = "has this file changed?" (integrity). Journal = "what happened and when?" (structured logging).
+
+### receipts
+
+```bash
+dash-memory receipts [--list] [--show <id>] [--verify <id>] [--verify-all]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--list` | List all receipts (default) |
+| `--type <type>` | Filter by type: seal, journal, or all |
+| `--show <id>` | Show full receipt details |
+| `--verify <id>` | Verify receipt hash against Dash |
+| `--verify-all` | Verify all receipts |
+| `--raw` | Output raw JSON |
 
 ## Configuration
 

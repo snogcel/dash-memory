@@ -2,3 +2,4 @@ node_modules/
 *.tgz
 seal-state.json
 seal-check-status.json
+.seal-receipts/

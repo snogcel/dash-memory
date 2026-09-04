@@ -6,6 +6,7 @@ import { Document } from '@dashevo/evo-sdk';
 import { sha256, hashFile } from '../lib/crypto.js';
 import { loadState, saveState } from '../lib/state.js';
 import { loadIdentity, loadContracts, connectSdk, loadSigner } from '../lib/dash.js';
+import { generateJournalReceipt } from '../lib/receipt.js';
 
 // Entry types (matches on-chain schema)
 const ENTRY_TYPES = ['core', 'suspend', 'note'];
@@ -35,6 +36,7 @@ export function registerJournalCommand(program) {
     .option('--public', 'Make this entry public (core entries only)', false)
     .option('-s, --session <id>', 'Session ID that produced this entry')
     .option('--no-receipt', 'Skip receipt generation')
+    .option('--receipt-dir <path>', 'Custom receipt directory')
     .option('--raw', 'Output raw JSON')
     .action(async (opts) => {
       try {
@@ -170,10 +172,11 @@ async function runJournal(opts) {
 
   // 13. Generate receipt (if enabled)
   if (opts.receipt !== false) {
-    await generateJournalReceipt({
+    generateJournalReceipt({
       entryId, type, category, hash, previousHash,
-      entryNumber, docId, targetPath, sessionId,
-      destinationPolicy, isPublic, autoSummary
+      entryNumber, docId, filePath: targetPath, sessionId,
+      destinationPolicy, isPublic, summary: autoSummary,
+      receiptDir: opts.receiptDir,
     });
   }
 
@@ -200,37 +203,4 @@ async function runJournal(opts) {
   }
 }
 
-async function generateJournalReceipt({ entryId, type, category, hash, previousHash, entryNumber, docId, targetPath, sessionId, destinationPolicy, isPublic, autoSummary }) {
-  const workspace = process.env.DASH_MEMORY_WORKSPACE || process.cwd();
-  const receiptDir = path.join(workspace, '.seal-receipts', 'journal');
 
-  if (!fs.existsSync(receiptDir)) {
-    fs.mkdirSync(receiptDir, { recursive: true });
-  }
-
-  const receipt = {
-    version: '1.0',
-    type: 'journal',
-    entry_id: entryId,
-    journal_type: type,
-    category,
-    label: entryId.split(':').slice(1).join('-'),
-    entry_number: entryNumber,
-    dash_doc_id: docId,
-    content_hash: hash,
-    previous_hash: previousHash,
-    sealed_at: new Date().toISOString(),
-    session_id: sessionId,
-    file_path: targetPath,
-    file_hash: hash,
-    write_mode: 'tamper',
-    public: isPublic,
-    summary: autoSummary,
-    destination_policy: destinationPolicy,
-    synced_1f916: false,
-  };
-
-  const receiptFile = path.join(receiptDir, `${entryId.replace(/:/g, '-')}.json`);
-  fs.writeFileSync(receiptFile, JSON.stringify(receipt, null, 2));
-  console.log(`📄 Receipt: ${receiptFile}`);
-}

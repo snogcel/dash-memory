@@ -7,6 +7,7 @@ import { sha256, hashFile, hashDirectory } from '../lib/crypto.js';
 import { loadState, saveState } from '../lib/state.js';
 import { loadIdentity, loadContracts, connectSdk, loadSigner, getMaxSealNumbers } from '../lib/dash.js';
 import { syncTo1F916 } from '../lib/onef916.js';
+import { generateSealReceipt } from '../lib/receipt.js';
 
 export function registerSealCommand(program) {
   program
@@ -18,6 +19,8 @@ export function registerSealCommand(program) {
     .option('-n, --notes <string>', 'Notes about what changed')
     .option('--1f916', 'Also sync to 1F916 after Dash write')
     .option('--force', 'Write even if hash is unchanged')
+    .option('--no-receipt', 'Skip receipt generation')
+    .option('--receipt-dir <path>', 'Custom receipt directory')
     .option('--raw', 'Output raw JSON')
     .action(async (opts) => {
       try {
@@ -117,11 +120,21 @@ async function runSeal(opts) {
   console.log(`✅ Dash sealed! Document ID: ${docId}`);
 
   // 8. Sync to 1F916 (if flag set)
+  let onef916SealId = null;
   if (sync1f916) {
-    await syncTo1F916(label, hash, sealNumber, docId);
+    onef916SealId = await syncTo1F916(label, hash, sealNumber, docId);
   }
 
-  // 9. Update local state
+  // 9. Generate receipt (if enabled)
+  if (opts.receipt !== false) {
+    generateSealReceipt({
+      label, sealNumber, hash, previousHash, docId,
+      filePath: targetPath, sessionId, synced1f916: sync1f916,
+      onef916SealId, receiptDir: opts.receiptDir,
+    });
+  }
+
+  // 10. Update local state
   state.last_seals[label] = {
     seal_number: sealNumber,
     content_hash: hash,
@@ -132,7 +145,7 @@ async function runSeal(opts) {
   saveState(state);
   console.log(`💾 State updated`);
 
-  // 10. Summary
+  // 11. Summary
   if (opts.raw) {
     console.log(JSON.stringify({ label, seal_number: sealNumber, hash, previous_hash: previousHash, doc_id: docId, synced_1f916: sync1f916 }));
   } else {
@@ -141,7 +154,7 @@ async function runSeal(opts) {
     console.log(`Seal #:    ${sealNumber}`);
     console.log(`Hash:      ${hash}`);
     console.log(`Previous:  ${previousHash}`);
-    console.log(`Doc ID:    ${docId}`);
-    if (sync1f916) console.log(`1F916:     synced`);
+    console.log(`   Doc ID:    ${docId}`);
+    if (sync1f916) console.log(`   1F916:     synced`);
   }
 }
